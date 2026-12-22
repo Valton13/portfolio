@@ -3,6 +3,9 @@
 Personal portfolio of **Nilesh Pradhan**, backend-focused software engineer and student.
 Built with [Astro](https://astro.build) as a static site, designed to be deployed free on Vercel.
 
+**Live site:** <https://nilesh-portfolio-swart.vercel.app>  
+**Source:** <https://github.com/Valton13/portfolio>
+
 ## Commands
 
 Run these from this folder (`~/MY_Portfolio`):
@@ -89,14 +92,28 @@ the saved choice before first paint so there is no flash.
 
 ## Deploying (Vercel)
 
-1. Push this folder to a GitHub repository.
-2. In Vercel, **Add New → Project** and import that repository. Framework preset: **Astro**.
-   No build settings need changing (`npm run build`, output `dist`).
-3. Set an environment variable `SITE_URL` to the site's public address (for example
-   `https://your-project.vercel.app`) so canonical links, Open Graph URLs, the sitemap and
-   `robots.txt` point to the real domain. Also update the fallback in `astro.config.mjs`
-   if you want builds without that variable to use the same address.
-4. Every push to the main branch redeploys automatically.
+The site is already deployed on Vercel:
+
+- **Live URL:** <https://nilesh-portfolio-swart.vercel.app>
+- **Vercel project:** `nilesh-portfolio` (linked in `.vercel/project.json`, which is not committed)
+- **Environment variable:** `SITE_URL` is set to the live URL for Production, so canonical links,
+  Open Graph URLs, the sitemap and `robots.txt` point to the real domain. `astro.config.mjs` uses
+  the same address as its fallback.
+- **GitHub repository:** <https://github.com/Valton13/portfolio>
+
+**Deploy manually** from this folder (after Vercel is logged in on the machine):
+
+```sh
+npx vercel@latest deploy --prod --yes
+```
+
+**Automatic deploys on every push (optional, one-time):** in the Vercel dashboard, open the
+`nilesh-portfolio` project → **Settings → Git** and connect the `Valton13/portfolio` GitHub
+repository (this installs the Vercel GitHub app if needed). After that, every push to `main`
+redeploys the site automatically.
+
+**Changing the domain later:** update `SITE_URL` in Vercel (Project → Settings → Environment
+Variables) and the fallback in `astro.config.mjs`, then redeploy.
 
 ## Build status
 
