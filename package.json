@@ -12,7 +12,8 @@
     "astro": "astro",
     "check": "astro check",
     "resume": "bash scripts/build-resume.sh",
-    "mockups": "bash scripts/build-mockups.sh"
+    "mockups": "bash scripts/build-mockups.sh",
+    "og": "bash scripts/build-og.sh"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

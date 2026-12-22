@@ -2,6 +2,7 @@
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
+import Intro from '../components/Intro.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { site } from '../data/site';
@@ -12,8 +13,9 @@ interface Props {
   description?: string;
   /** Set true on preview-only pages that should not be indexed. */
   noindex?: boolean;
-  /** Absolute or root-relative path to a social share image. */
+  /** Absolute or root-relative path to a social share image (1200×630). */
   image?: string;
+  imageAlt?: string;
   type?: 'website' | 'article';
 }
 
@@ -21,13 +23,14 @@ const {
   title = `${site.name} — ${site.role}`,
   description = site.metaDescription,
   noindex = false,
-  image,
+  image = '/og.png',
+  imageAlt = `${site.name} — ${site.oneLiner}`,
   type = 'website',
 } = Astro.props;
 
 const fullTitle = title.includes(site.name) ? title : `${title} — ${site.name}`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
-const ogImage = image ? new URL(image, Astro.site ?? Astro.url).href : undefined;
+const ogImage = new URL(image, Astro.site ?? Astro.url).href;
 ---
 
 <!doctype html>
@@ -36,13 +39,33 @@ const ogImage = image ? new URL(image, Astro.site ?? Astro.url).href : undefined
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <!-- Pick the saved theme before first paint so there is no flash. -->
+    <!-- Decide before first paint: saved theme + whether the intro should play. -->
     <script is:inline>
       (() => {
         try {
           const saved = localStorage.getItem('theme');
           if (saved === 'light' || saved === 'dark') {
             document.documentElement.dataset.theme = saved;
+          }
+        } catch (_) {}
+
+        try {
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          let seen = false;
+          try {
+            seen = Boolean(sessionStorage.getItem('intro-seen'));
+          } catch (_) {}
+          if (!reduce && !seen) {
+            document.documentElement.classList.add('intro-pending');
+            // Safety net: never leave the page locked if the intro module fails.
+            window.setTimeout(() => {
+              const root = document.documentElement;
+              if (root.classList.contains('intro-pending')) {
+                root.classList.remove('intro-pending');
+                const el = document.querySelector('[data-intro]');
+                if (el) el.classList.remove('is-active', 'is-leaving');
+              }
+            }, 4000);
           }
         } catch (_) {}
       })();
@@ -54,6 +77,7 @@ const ogImage = image ? new URL(image, Astro.site ?? Astro.url).href : undefined
     {noindex && <meta name="robots" content="noindex" />}
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Plain-text portfolio for AI assistants" />
 
     <meta name="theme-color" content="#f5f4ef" media="(prefers-color-scheme: light)" />
@@ -66,19 +90,67 @@ const ogImage = image ? new URL(image, Astro.site ?? Astro.url).href : undefined
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
-    {ogImage && <meta property="og:image" content={ogImage} />}
-    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
   </head>
 
   <body>
+    <Intro />
     <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader />
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <SiteFooter />
+
+    <script>
+      // ---------- Scroll reveals (only when motion is allowed) ----------
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!reduceMotion && 'IntersectionObserver' in window) {
+        // Stagger items inside card grids slightly.
+        document.querySelectorAll<HTMLElement>('.cards, .decision-grid, .log').forEach((group) => {
+          Array.from(group.children).forEach((child, i) => {
+            if (child instanceof HTMLElement) {
+              child.style.setProperty('--reveal-delay', `${Math.min(i, 4) * 60}ms`);
+            }
+          });
+        });
+
+        const targets = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            '[data-reveal], .prose h2, .prose .decision, .prose .log-entry, .prose .arch-figure, .prose table, .prose img',
+          ),
+        );
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { rootMargin: '0px 0px -7% 0px', threshold: 0.05 },
+        );
+
+        const viewportH = window.innerHeight;
+        for (const el of targets) {
+          // Leave anything already on screen (or above it) untouched so there is no flash.
+          if (el.getBoundingClientRect().top > viewportH * 0.9) {
+            el.classList.add('reveal-init');
+            observer.observe(el);
+          }
+        }
+      }
+    </script>
   </body>
 </html>

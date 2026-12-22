@@ -62,7 +62,7 @@ if (diagramKey && diagrams[diagramKey]) {
           <span class="badge">case study</span>
         </div>
 
-        <h1>{data.title}</h1>
+        <h1 data-collapse-trigger>{data.title}</h1>
         <p class="tagline">{data.tagline}</p>
 
         <div class="hero-actions">
@@ -139,7 +139,7 @@ if (diagramKey && diagrams[diagramKey]) {
       </div>
     </div>
 
-    <nav class="container project-nav" aria-label="More projects">
+    <nav class="container project-nav" data-reveal aria-label="More projects">
       {
         prev ? (
           <a class="nav-card" href={`/projects/${prev.id}/`}>
@@ -162,7 +162,7 @@ if (diagramKey && diagrams[diagramKey]) {
       }
     </nav>
 
-    <div class="container case-cta">
+    <div class="container case-cta" data-reveal>
       <p>Open to backend internships and jobs. If you want to talk about this project or a role, email is the best way to reach me.</p>
       <a class="btn btn--primary" href="/#contact">Get in touch <span class="arrow" aria-hidden="true">→</span></a>
     </div>

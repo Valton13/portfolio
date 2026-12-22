@@ -19,6 +19,7 @@ Run these from this folder (`~/MY_Portfolio`):
 | `npm run check` | Type-check the project |
 | `npm run resume` | Regenerate `public/resume.pdf` from `scripts/resume.html` |
 | `npm run mockups` | Regenerate the fake-data sample UI mockup in `public/screenshots/` |
+| `npm run og` | Regenerate the 1200×630 social share image `public/og.png` |
 
 ## Folder map
 
@@ -26,15 +27,19 @@ Run these from this folder (`~/MY_Portfolio`):
 MY_Portfolio/
 ├── public/
 │   ├── favicon.svg          Site icon
+│   ├── apple-touch-icon.png 180×180 home-screen icon (from favicon.svg)
+│   ├── og.png               1200×630 social share image (generated — see below)
 │   ├── resume.pdf           Public, phone-free resume (generated — see below)
 │   └── screenshots/         Clearly-labelled fake-data mockups
 ├── scripts/
 │   ├── resume.html          Source for the public resume
 │   ├── build-resume.sh      Prints resume.html to public/resume.pdf
 │   ├── build-mockups.sh     Renders scripts/mockups/redactor-mockup.html to PNG
+│   ├── og.html              Source for the social share image
+│   ├── build-og.sh          Prints og.html to public/og.png
 │   └── mockups/             Source for the sample UI mockup (fake data only)
 ├── src/
-│   ├── components/          Header, footer, theme toggle, hero, live demo panel, cards, sections
+│   ├── components/          Intro overlay, header, footer, theme toggle, hero, live demo, cards, sections
 │   ├── content/
 │   │   ├── projects/        One Markdown file per project
 │   │   └── writing/         One Markdown file per published post
@@ -135,6 +140,31 @@ result:
 **Writing section** — hidden until at least one published post exists in
 `src/content/writing/`. Planned topics: LSM trees, B-trees, rate limiting.
 
+## Intro, motion and reduced motion
+
+- **Intro overlay** (`src/components/Intro.astro`): the first visit in a browser tab plays a ~2.5 s terminal
+  sequence — `GET /backend-engineer` types out, `200 OK` appears, then the page is revealed. It has a **Skip
+  intro** button (focused on open) and **Esc** also dismisses it. It plays **once per visit** (`sessionStorage`
+  key `intro-seen`) and is **off for `prefers-reduced-motion`**. An inline script in `BaseLayout.astro` decides
+  before first paint so repeat visits never flash it, and unlocks the page after 4 s if the intro script fails.
+  To replay it while testing, clear that session-storage key or open a new tab.
+- **Header monogram fold** (`SiteHeader.astro`): once the page's big title (`data-collapse-trigger`) scrolls out
+  of view, the name in the header folds into the **NP** mark; scrolling back to the top expands it again.
+- **Scroll reveals** (`BaseLayout.astro` + `.reveal-init` in `global.css`): elements marked `data-reveal` — plus
+  headings, decision cards, log entries, diagrams, tables and images inside `.prose` — fade up once when they
+  enter the viewport. Only elements below the fold at load get the hidden starting state, and only when reduced
+  motion is off. Without JS or with reduced motion, everything is simply visible.
+- **Number count-up** (`Numbers.astro`): each benchmark figure counts up once when the first row scrolls into
+  view. The server HTML already contains the final numbers; reduced motion shows them immediately.
+- **Reduced motion**: `global.css` collapses animations and transitions, and the intro, reveals and count-up
+  are skipped.
+
+## Social share image
+
+`public/og.png` (1200×630) is rendered from `scripts/og.html` with `npm run og`. `BaseLayout.astro` points
+every page's Open Graph and Twitter tags at it (`og:image`, `og:image:width/height/alt`, `summary_large_image`).
+`public/apple-touch-icon.png` (180×180) is generated from `public/favicon.svg`.
+
 ## Live demo panel (home page)
 
 The panel in the `#demo` section of the home page calls only two read-only endpoints on
@@ -190,6 +220,6 @@ Variables) and the fallback in `astro.config.mjs`, then redeploy.
 - [x] **Phase 1** — Home page (static) + first deploy
 - [x] **Phase 2** — Project pages + architecture diagrams
 - [x] **Phase 3** — Live demo panel
-- [ ] **Phase 4** — Intro + motion polish
+- [x] **Phase 4** — Intro + motion polish
 - [ ] **Phase 5** — QA & phone test
 - [ ] **Phase 6** — Final launch & handoff

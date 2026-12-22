@@ -6,7 +6,7 @@ import { nav, site } from '../data/site';
 <header class="site-header">
   <div class="container bar">
     <a class="brand" href="/" aria-label={`${site.name}, home`}>
-      <span class="status-dot" aria-hidden="true"></span>
+      <span class="brand-mark mono" aria-hidden="true">NP</span>
       <span class="brand-name">{site.name}</span>
     </a>
 
@@ -70,16 +70,61 @@ import { nav, site } from '../data/site';
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
     min-height: 44px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
     text-decoration: none;
     flex: none;
   }
 
+  .brand-mark {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  .brand-mark::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+
   .brand-name {
+    display: inline-block;
+    max-width: 10rem;
+    margin-left: 0.6rem;
+    overflow: hidden;
+    vertical-align: middle;
     font-size: 0.975rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition:
+      max-width 0.32s var(--ease),
+      opacity 0.22s var(--ease),
+      margin-left 0.32s var(--ease);
+  }
+
+  /* When the big page title has scrolled away, the name folds into the monogram. */
+  .site-header.is-compact .brand-name {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
   }
 
   .nav-desktop {
@@ -235,5 +280,20 @@ import { nav, site } from '../data/site';
     window.matchMedia('(min-width: 821px)').addEventListener('change', (event) => {
       if (event.matches) setOpen(false);
     });
+  }
+
+  // Fold the header name into the NP monogram once the page title scrolls out of view.
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const titleTrigger = document.querySelector<HTMLElement>('[data-collapse-trigger]');
+
+  if (header && titleTrigger && 'IntersectionObserver' in window) {
+    const headerOffset = 64;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        header.classList.toggle('is-compact', !entry.isIntersecting);
+      },
+      { rootMargin: `-${headerOffset}px 0px 0px 0px`, threshold: 0 },
+    );
+    observer.observe(titleTrigger);
   }
 </script>

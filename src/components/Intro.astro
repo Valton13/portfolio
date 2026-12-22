@@ -1,0 +1,266 @@
+---
+/**
+ * Request/response intro overlay.
+ * Shown once per visit (sessionStorage), skipped for reduced motion and
+ * whenever JS is unavailable. A tiny inline script in BaseLayout decides
+ * before first paint and adds `intro-pending` to <html>.
+ */
+---
+
+<div
+  class="intro"
+  data-intro
+  role="dialog"
+  aria-modal="true"
+  aria-label="Intro: GET /backend-engineer returns 200 OK"
+>
+  <div class="intro-inner">
+    <p class="intro-line intro-line--req">
+      <span class="intro-prompt" aria-hidden="true">→</span>
+      <span class="intro-type">GET /backend-engineer</span>
+    </p>
+    <p class="intro-line intro-line--res">
+      <span class="intro-dot" aria-hidden="true"></span>
+      <span>200 OK</span>
+    </p>
+    <p class="intro-line intro-line--who">
+      Nilesh Pradhan <span class="intro-role">— backend engineer &amp; student</span>
+    </p>
+  </div>
+
+  <button class="intro-skip" type="button" data-intro-skip>
+    Skip intro <span aria-hidden="true">→</span>
+  </button>
+
+  <div class="intro-progress" aria-hidden="true"></div>
+</div>
+
+<script>
+  const INTRO_END_MS = 2250;
+  const LEAVE_MS = 290;
+
+  const intro = document.querySelector<HTMLElement>('[data-intro]');
+  const skipBtn = intro?.querySelector<HTMLButtonElement>('[data-intro-skip]');
+  const root = document.documentElement;
+  const main = document.getElementById('main');
+
+  if (intro && root.classList.contains('intro-pending')) {
+    let finished = false;
+    let endTimer = 0;
+
+    const markSeen = () => {
+      try {
+        sessionStorage.setItem('intro-seen', '1');
+      } catch (_) {}
+    };
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(endTimer);
+      markSeen();
+
+      intro.classList.add('is-leaving');
+      root.classList.remove('intro-pending');
+
+      const active = document.activeElement;
+      if (active === skipBtn || active === document.body) {
+        main?.focus({ preventScroll: true });
+      }
+
+      window.setTimeout(() => {
+        intro.classList.remove('is-active', 'is-leaving');
+      }, LEAVE_MS);
+    };
+
+    root.classList.add('intro-pending');
+    intro.classList.add('is-active');
+    skipBtn?.focus({ preventScroll: true });
+
+    endTimer = window.setTimeout(finish, INTRO_END_MS);
+    skipBtn?.addEventListener('click', finish);
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape') finish();
+      },
+      { passive: true },
+    );
+  }
+</script>
+
+<style>
+  .intro {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(24px, 6vw, 72px);
+    background: #0b0f0e;
+    color: #ecefec;
+    font-family: var(--font-mono);
+    overflow: hidden;
+  }
+
+  .intro.is-active {
+    display: flex;
+  }
+
+  .intro.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s var(--ease);
+  }
+
+  :global(html.intro-pending),
+  :global(html.intro-pending body) {
+    overflow: hidden;
+  }
+
+  .intro-inner {
+    display: grid;
+    gap: clamp(0.65rem, 1.6vw, 1rem);
+    max-width: 860px;
+  }
+
+  .intro-line {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: clamp(1rem, 0.78rem + 1.1vw, 1.5rem);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .intro-line--req {
+    color: #ecefec;
+  }
+
+  .intro-prompt {
+    color: #3ddc97;
+  }
+
+  .intro-type {
+    display: inline-block;
+    box-sizing: content-box;
+    width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    animation: intro-type 0.5s steps(21, end) 0.15s forwards;
+  }
+
+  .intro-line--res {
+    color: #3ddc97;
+    font-weight: 500;
+    opacity: 0;
+    animation: intro-in 0.28s var(--ease) 0.85s forwards;
+  }
+
+  .intro-dot {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: #3ddc97;
+    box-shadow: 0 0 0 4px rgba(61, 220, 151, 0.16);
+    flex: none;
+  }
+
+  .intro-line--who {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: clamp(0.8rem, 0.72rem + 0.45vw, 1rem);
+    line-height: 1.5;
+    color: #ecefec;
+    opacity: 0;
+    animation: intro-in 0.32s var(--ease) 1.2s forwards;
+    white-space: normal;
+  }
+
+  .intro-role {
+    color: #93a09a;
+  }
+
+  .intro-skip {
+    position: absolute;
+    right: clamp(16px, 4vw, 40px);
+    bottom: clamp(16px, 4vw, 40px);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    border: 1px solid rgba(236, 239, 236, 0.24);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: #ecefec;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+
+  .intro-skip:hover {
+    border-color: #3ddc97;
+    color: #3ddc97;
+  }
+
+  .intro-skip:focus-visible {
+    outline: 2px solid #3ddc97;
+    outline-offset: 3px;
+  }
+
+  .intro-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    background: #3ddc97;
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: intro-progress 2.05s linear 0.15s forwards;
+  }
+
+  @keyframes intro-type {
+    to {
+      width: 21ch;
+    }
+  }
+
+  @keyframes intro-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes intro-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .intro {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .intro-line {
+      font-size: 0.95rem;
+      gap: 0.5rem;
+    }
+  }
+</style>

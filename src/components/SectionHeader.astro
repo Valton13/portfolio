@@ -9,7 +9,7 @@ interface Props {
 const { path, title, lede } = Astro.props;
 ---
 
-<header class="section-head">
+<header class="section-head" data-reveal>
   <div class="req mono">
     <span class="endpoint"><span class="method">GET</span> {path}</span>
     <span class="ok"><span class="status-dot" aria-hidden="true"></span> 200 OK</span>

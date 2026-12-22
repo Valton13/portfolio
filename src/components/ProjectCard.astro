@@ -12,7 +12,7 @@ const number = String(index + 1).padStart(2, '0');
 const headingId = `project-${project.id}`;
 ---
 
-<article class="project-card" aria-labelledby={headingId}>
+<article class="project-card" data-reveal aria-labelledby={headingId}>
   <div class="card-top mono">
     <span class="num">{number}</span>
     <div class="badges">

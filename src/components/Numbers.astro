@@ -52,12 +52,12 @@ const detail = [
       lede="CodeSight benchmark results on a 300-file codebase, measured with the project's reproducible benchmark script."
     />
 
-    <div class="stats stats--lead">
+    <div class="stats stats--lead" data-reveal>
       {
         lead.map((stat) => (
           <div class="stat">
             <p class="stat-value">
-              {stat.value}
+              <span class="stat-num" data-count={stat.value.replace(/,/g, '')}>{stat.value}</span>
               <span class="stat-unit">{stat.unit}</span>
             </p>
             <p class="stat-note">{stat.note}</p>
@@ -66,12 +66,12 @@ const detail = [
       }
     </div>
 
-    <div class="stats stats--detail">
+    <div class="stats stats--detail" data-reveal>
       {
         detail.map((stat) => (
           <div class="stat">
             <p class="stat-value">
-              {stat.value}
+              <span class="stat-num" data-count={stat.value.replace(/,/g, '')}>{stat.value}</span>
               <span class="stat-unit">{stat.unit}</span>
             </p>
             <p class="stat-note">{stat.note}</p>
@@ -80,7 +80,7 @@ const detail = [
       }
     </div>
 
-    <p class="method mono">
+    <p class="method mono" data-reveal>
       <span>Method: reproducible benchmark script · 300-file codebase</span>
       <a href={site.links.github + '/codesight'} target="_blank" rel="noopener noreferrer">
         CodeSight repo <span aria-hidden="true">↗</span>
@@ -88,6 +88,60 @@ const detail = [
     </p>
   </div>
 </section>
+
+
+<script>
+  // Count the benchmark numbers up once when the first row scrolls into view.
+  const numbers = Array.from(document.querySelectorAll<HTMLElement>('#numbers [data-count]'));
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const firstRow = document.querySelector<HTMLElement>('#numbers .stats--lead');
+
+  if (numbers.length && firstRow && !reduce && 'IntersectionObserver' in window) {
+    const targets = numbers.map((el) => {
+      const raw = el.dataset.count ?? '0';
+      const decimals = raw.includes('.') ? raw.split('.')[1].length : 0;
+      return { el, target: Number(raw), decimals };
+    });
+
+    const fmt = (n: number, decimals: number) =>
+      n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+    let started = false;
+    const run = () => {
+      if (started) return;
+      started = true;
+      const duration = 800;
+      const t0 = performance.now();
+      const frame = (now: number) => {
+        const p = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        for (const t of targets) t.el.textContent = fmt(t.target * eased, t.decimals);
+        if (p < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          for (const t of targets) t.el.textContent = fmt(t.target, t.decimals);
+        }
+      };
+      requestAnimationFrame(frame);
+    };
+
+    // Only animate if the numbers start below the fold — avoid movement on load.
+    if (firstRow.getBoundingClientRect().top > window.innerHeight * 0.85) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              observer.disconnect();
+              run();
+            }
+          }
+        },
+        { threshold: 0.25 },
+      );
+      observer.observe(firstRow);
+    }
+  }
+</script>
 
 <style>
   .stats {

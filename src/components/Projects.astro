@@ -25,7 +25,7 @@ const inProgress = projects.filter((project) => project.data.status === 'in-prog
 
     {
       inProgress.length > 0 && (
-        <aside class="in-progress" aria-labelledby="in-progress-title">
+        <aside class="in-progress" data-reveal aria-labelledby="in-progress-title">
           <div class="ip-head">
             <h3 id="in-progress-title" class="mono">
               In progress

@@ -306,3 +306,42 @@ samp {
     --header-h: 56px;
   }
 }
+
+/* ---------- Focus target for the skip link / intro hand-off ---------- */
+main:focus,
+main:focus-visible {
+  outline: none;
+}
+
+/* ---------- Scroll reveals ----------
+   The .reveal-init class is only added by JavaScript, and only when the
+   visitor has not asked for reduced motion. Without JS everything stays visible. */
+.reveal-init {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.reveal-init.is-visible {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal-init {
+    opacity: 1;
+    transform: none;
+  }
+}

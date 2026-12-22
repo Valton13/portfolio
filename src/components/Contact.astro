@@ -17,7 +17,7 @@ const socials = [
       lede="Open to backend internships and jobs. Email is the best way to reach me."
     />
 
-    <div class="email-row">
+    <div class="email-row" data-reveal>
       <a class="email-link" href={`mailto:${site.email}`}>
         {site.email}
         <span class="email-arrow" aria-hidden="true">→</span>
@@ -27,7 +27,7 @@ const socials = [
       </button>
     </div>
 
-    <div class="socials" aria-label="Elsewhere">
+    <div class="socials" data-reveal aria-label="Elsewhere">
       {
         socials.map((item) => (
           <a class="social" href={item.href} target="_blank" rel="noopener noreferrer">
