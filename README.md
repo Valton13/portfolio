@@ -63,6 +63,7 @@ The frontmatter the site understands is defined in `src/content.config.ts`:
 ---
 title: My Project
 tagline: One line about what it is.
+problem: The problem it solves, in one sentence (shown on the home-page card).
 status: finished        # or "in-progress"
 order: 4                # lower numbers appear first
 flagship: false
@@ -100,7 +101,7 @@ the saved choice before first paint so there is no flash.
 ## Build status
 
 - [x] **Phase 0** — Setup & foundations
-- [ ] **Phase 1** — Home page (static) + first deploy
+- [x] **Phase 1** — Home page (static) + first deploy
 - [ ] **Phase 2** — Project pages + architecture diagrams
 - [ ] **Phase 3** — Live demo panel
 - [ ] **Phase 4** — Intro + motion polish

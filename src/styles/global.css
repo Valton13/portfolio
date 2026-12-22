@@ -181,6 +181,11 @@ samp {
   padding-inline: var(--gutter);
 }
 
+.section {
+  padding-block: clamp(56px, 8.5vw, 104px);
+  border-top: 1px solid var(--line);
+}
+
 /* ---------- Reusable primitives ---------- */
 .mono {
   font-family: var(--font-mono);

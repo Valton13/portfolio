@@ -1,0 +1,118 @@
+---
+import { getCollection } from 'astro:content';
+import SectionHeader from './SectionHeader.astro';
+import ProjectCard from './ProjectCard.astro';
+
+const projects = (await getCollection('projects', ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const finished = projects.filter((project) => project.data.status === 'finished');
+const inProgress = projects.filter((project) => project.data.status === 'in-progress');
+---
+
+<section class="section" id="work">
+  <div class="container">
+    <SectionHeader
+      path="/work"
+      title="Selected work."
+      lede="Things I built, what they do, and one proven result where I have one."
+    />
+
+    <div class="cards">
+      {finished.map((project, index) => <ProjectCard project={project} index={index} />)}
+    </div>
+
+    {
+      inProgress.length > 0 && (
+        <aside class="in-progress" aria-labelledby="in-progress-title">
+          <div class="ip-head">
+            <h3 id="in-progress-title" class="mono">
+              In progress
+            </h3>
+            <span class="ip-flag mono">unfinished</span>
+          </div>
+          <ul class="ip-list">
+            {inProgress.map((project) => (
+              <li>
+                <strong>{project.data.title}</strong>
+                <span>{project.data.tagline}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .cards {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .in-progress {
+    margin-top: clamp(1.75rem, 3vw, 2.5rem);
+    padding: clamp(18px, 2.4vw, 28px);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+  }
+
+  .ip-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ip-head h3 {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .ip-flag {
+    padding: 0.18rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .ip-list {
+    display: grid;
+    gap: 0;
+    margin-top: 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ip-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.6rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  .ip-list li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0.15rem;
+  }
+
+  .ip-list strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+</style>

@@ -12,6 +12,8 @@ const projects = defineCollection({
   schema: z.object({
     title: z.string(),
     tagline: z.string(),
+    /** Short problem statement shown on the home-page card. */
+    problem: z.string().optional(),
     status: z.enum(['finished', 'in-progress']).default('finished'),
     /** Controls display order. Lower numbers appear first. */
     order: z.number().int(),
