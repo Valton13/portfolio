@@ -29,6 +29,8 @@ const projects = defineCollection({
         label: z.string(),
       })
       .optional(),
+    /** Key of the architecture diagram rendered on the project page, if any. */
+    diagram: z.string().optional(),
     /** Hide from the built site while still keeping the file in the repo. */
     draft: z.boolean().default(false),
   }),

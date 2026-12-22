@@ -11,7 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
-    "resume": "bash scripts/build-resume.sh"
+    "resume": "bash scripts/build-resume.sh",
+    "mockups": "bash scripts/build-mockups.sh"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",

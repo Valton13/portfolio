@@ -18,6 +18,7 @@ Run these from this folder (`~/MY_Portfolio`):
 | `npm run preview` | Preview the production build locally |
 | `npm run check` | Type-check the project |
 | `npm run resume` | Regenerate `public/resume.pdf` from `scripts/resume.html` |
+| `npm run mockups` | Regenerate the fake-data sample UI mockup in `public/screenshots/` |
 
 ## Folder map
 
@@ -25,22 +26,29 @@ Run these from this folder (`~/MY_Portfolio`):
 MY_Portfolio/
 ├── public/
 │   ├── favicon.svg          Site icon
-│   └── resume.pdf           Public, phone-free resume (generated — see below)
+│   ├── resume.pdf           Public, phone-free resume (generated — see below)
+│   └── screenshots/         Clearly-labelled fake-data mockups
 ├── scripts/
 │   ├── resume.html          Source for the public resume
-│   └── build-resume.sh      Prints resume.html to public/resume.pdf
+│   ├── build-resume.sh      Prints resume.html to public/resume.pdf
+│   ├── build-mockups.sh     Renders scripts/mockups/redactor-mockup.html to PNG
+│   └── mockups/             Source for the sample UI mockup (fake data only)
 ├── src/
-│   ├── components/          Header, footer, theme toggle
+│   ├── components/          Header, footer, theme toggle, hero, project cards, sections
 │   ├── content/
 │   │   ├── projects/        One Markdown file per project
 │   │   └── writing/         One Markdown file per published post
 │   ├── data/site.ts         Name, role, links, email — edit here first
+│   ├── diagrams/            Inline SVG architecture diagrams for project pages
 │   ├── layouts/BaseLayout.astro   HTML head, SEO tags, page shell
 │   ├── pages/
 │   │   ├── index.astro      Home page
+│   │   ├── projects/[id].astro   Case-study page for each finished project
 │   │   ├── llms.txt.ts      Plain-text summary for AI assistants
 │   │   └── robots.txt.ts    Crawler rules + sitemap pointer
-│   ├── styles/global.css    Design tokens (colours, type, spacing) + base styles
+│   ├── styles/
+│   │   ├── global.css       Design tokens (colours, type, spacing) + base styles
+│   │   └── prose.css        Case-study typography, diagrams, decision/log cards
 │   └── content.config.ts    Shape of project and writing Markdown files
 ├── astro.config.mjs
 └── package.json
@@ -70,6 +78,7 @@ problem: The problem it solves, in one sentence (shown on the home-page card).
 status: finished        # or "in-progress"
 order: 4                # lower numbers appear first
 flagship: false
+diagram: codesight      # optional: key of a diagram in src/diagrams/ (see below)
 stack: [Python, Redis]
 repo: https://github.com/Valton13/example
 live: https://example.com
@@ -78,8 +87,48 @@ result:
   label: One proven result, if you have one.
 ---
 
-Write the project story here in Markdown.
+## Problem and who has it
+...
+
+## What I built
+...
+
+## Architecture diagram
+
+<figure class="arch" data-diagram="codesight"></figure>
+
+## Key decisions and trade-offs
+...
+
+## What broke and how I fixed it
+...
+
+## Benchmarks and method
+...
+
+## Limits and next steps
+...
 ```
+
+- Every `finished` project automatically gets a case-study page at `/projects/<filename>/`.
+- The seven `##` headings become the numbered sections (01–07) and the sticky contents list.
+  Keep the same headings so every page reads consistently.
+- **Architecture diagram:** the page template swaps `<figure class="arch" data-diagram="KEY"></figure>`
+  for the inline SVG in `src/diagrams/KEY.svg`. Because the SVG is inlined, it uses the site's CSS
+  variables (`var(--ink)`, `var(--surface)`, `var(--accent)` …) and follows light/dark mode
+  automatically. Add a new diagram by dropping `src/diagrams/<key>.svg` in and mapping it in
+  `src/pages/projects/[id].astro`.
+- **Decision cards and "what broke" entries** are plain HTML blocks inside the Markdown
+  (`.decision-grid` / `.decision` and `.log` / `.log-entry`); copy an existing project file as a template.
+
+**Content rules to keep on the site**
+
+- Never show the phone number, so the public resume is generated without it.
+- Smart Document Redactor: no accuracy percentage until the measurement method is documented,
+  and never claim compliance, "zero forensic recovery", "zero mistakes" or cost/time savings.
+- FlowGraph: no speed-up or "production-grade" claims until benchmark results exist.
+- The Smart Document Redactor screenshot is a **fake-data mockup** (`scripts/mockups/`), labelled
+  as such on the page — regenerate it with `npm run mockups`.
 
 **Writing section** — hidden until at least one published post exists in
 `src/content/writing/`. Planned topics: LSM trees, B-trees, rate limiting.
@@ -119,7 +168,7 @@ Variables) and the fallback in `astro.config.mjs`, then redeploy.
 
 - [x] **Phase 0** — Setup & foundations
 - [x] **Phase 1** — Home page (static) + first deploy
-- [ ] **Phase 2** — Project pages + architecture diagrams
+- [x] **Phase 2** — Project pages + architecture diagrams
 - [ ] **Phase 3** — Live demo panel
 - [ ] **Phase 4** — Intro + motion polish
 - [ ] **Phase 5** — QA & phone test

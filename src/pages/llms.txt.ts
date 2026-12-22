@@ -38,6 +38,7 @@ Live code architecture visualizer. Watches a codebase, parses it and streams a d
 - Stack: C++17, Python, FastAPI, gRPC, Protocol Buffers, tree-sitter, React, GitHub Actions, Render.
 - Repo: https://github.com/Valton13/codesight
 - Live demo: https://codesight-latest.onrender.com/
+- Case study: ${origin}/projects/codesight/
 - Features: 12 languages, circular dependencies (Tarjan SCC), key files (PageRank), impact analysis, risk heatmap, API route extraction, call edges with confidence labels.
 - Benchmark on a 300-file codebase: parser handles 550 files/sec (1.8 ms per file); graph of 4,969 nodes and 9,173 edges built in 360 ms; 15,979 call sites and 2,387 resolved call edges.
 - Known limit: the file watcher works on Linux only.
@@ -49,12 +50,14 @@ A service that finds and removes personal information (PII) in PDFs so they are 
 - Removes the underlying text rather than only drawing black boxes.
 - Files are processed in memory and auto-deleted after 5 minutes; job metadata is stored in PostgreSQL; Redis caching and per-client rate limiting on the REST API.
 - Repo: https://github.com/Valton13/pdf-redactor
+- Case study: ${origin}/projects/smart-document-redactor/
 
 ### FlowGraph
 A concurrent task scheduler in C++20 that uses a thread pool to run tasks with dependencies (a DAG).
 - Features: detects circular dependencies to prevent deadlocks, returns different result types via std::future and std::promise, passes exceptions across threads, tracks state with atomics.
 - C++ techniques: type erasure, templates, std::shared_ptr and std::weak_ptr.
 - Repo: https://github.com/Valton13/Thread_worker_conc
+- Case study: ${origin}/projects/flowgraph/
 
 ### In progress (unfinished)
 

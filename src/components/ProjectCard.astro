@@ -48,6 +48,9 @@ const headingId = `project-${project.id}`;
       {stack.map((item) => <li class="tag">{item}</li>)}
     </ul>
     <div class="links">
+      <a class={live ? 'card-link' : 'card-link card-link--accent'} href={`/projects/${project.id}/`}>
+        Case study <span class="arrow arrow--right" aria-hidden="true">→</span>
+      </a>
       {
         repo && (
           <a class="card-link" href={repo} target="_blank" rel="noopener noreferrer">
@@ -57,7 +60,7 @@ const headingId = `project-${project.id}`;
       }
       {
         live && (
-          <a class="card-link card-link--live" href={live} target="_blank" rel="noopener noreferrer">
+          <a class="card-link card-link--accent" href={live} target="_blank" rel="noopener noreferrer">
             Live demo <span class="arrow" aria-hidden="true">↗</span>
           </a>
         )
@@ -226,13 +229,13 @@ const headingId = `project-${project.id}`;
     background: var(--surface-2);
   }
 
-  .card-link--live {
+  .card-link--accent {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--accent-ink);
   }
 
-  .card-link--live:hover {
+  .card-link--accent:hover {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--accent-ink);
@@ -246,6 +249,10 @@ const headingId = `project-${project.id}`;
 
   .card-link:hover .arrow {
     transform: translate(2px, -2px);
+  }
+
+  .card-link:hover .arrow--right {
+    transform: translateX(3px);
   }
 
   @media (max-width: 560px) {
