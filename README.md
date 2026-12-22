@@ -34,11 +34,13 @@ MY_Portfolio/
 │   ├── build-mockups.sh     Renders scripts/mockups/redactor-mockup.html to PNG
 │   └── mockups/             Source for the sample UI mockup (fake data only)
 ├── src/
-│   ├── components/          Header, footer, theme toggle, hero, project cards, sections
+│   ├── components/          Header, footer, theme toggle, hero, live demo panel, cards, sections
 │   ├── content/
 │   │   ├── projects/        One Markdown file per project
 │   │   └── writing/         One Markdown file per published post
-│   ├── data/site.ts         Name, role, links, email — edit here first
+│   ├── data/
+│   │   ├── site.ts          Name, role, links, email — edit here first
+│   │   └── codesight-sample.json  Real saved /health + /overview responses (fallback for the live demo panel)
 │   ├── diagrams/            Inline SVG architecture diagrams for project pages
 │   ├── layouts/BaseLayout.astro   HTML head, SEO tags, page shell
 │   ├── pages/
@@ -133,6 +135,24 @@ result:
 **Writing section** — hidden until at least one published post exists in
 `src/content/writing/`. Planned topics: LSM trees, B-trees, rate limiting.
 
+## Live demo panel (home page)
+
+The panel in the `#demo` section of the home page calls only two read-only endpoints on
+`https://codesight-latest.onrender.com`:
+
+- `GET /health` — live status and client-measured response time (20 s timeout, because Render's free tier sleeps)
+- `GET /overview` — the latest analysis summary (8 s timeout)
+
+It never calls `/analyze`, sends no keys, and calls nothing else. If the server does not answer, or the request
+fails, the panel shows the saved sample in `src/data/codesight-sample.json` with a **saved sample** pill, a
+banner, and the capture date. If `/overview` returns `{}` it shows a live “overview is empty” message. If
+`/health` works but `/overview` fails, only the overview falls back to the saved copy.
+
+To refresh the saved sample, capture real responses from the live API and update
+`src/data/codesight-sample.json` (`capturedAt`, `elapsedMs` and the two `body` values). The file currently holds
+responses captured on 2026-12-22; `root` in the saved overview is stored as `Valton13/codesight` instead of the
+server's temporary clone path. The panel also shortens a live `root` path to `owner/repo` for display.
+
 ## Theme (light / dark)
 
 The site follows the visitor's system theme by default. The toggle in the header stores
@@ -169,7 +189,7 @@ Variables) and the fallback in `astro.config.mjs`, then redeploy.
 - [x] **Phase 0** — Setup & foundations
 - [x] **Phase 1** — Home page (static) + first deploy
 - [x] **Phase 2** — Project pages + architecture diagrams
-- [ ] **Phase 3** — Live demo panel
+- [x] **Phase 3** — Live demo panel
 - [ ] **Phase 4** — Intro + motion polish
 - [ ] **Phase 5** — QA & phone test
 - [ ] **Phase 6** — Final launch & handoff

@@ -1,0 +1,978 @@
+---
+import SectionHeader from './SectionHeader.astro';
+import sample from '../data/codesight-sample.json';
+
+const sampleJson = JSON.stringify(sample);
+---
+
+<section class="section" id="demo">
+  <div class="container">
+    <SectionHeader
+      path="/demo"
+      title="Call the live API."
+      lede="This panel calls the live CodeSight API for status, response time and the latest analysis overview. If the server is asleep or down, you get a saved sample — clearly labelled as saved."
+    />
+
+    <div class="demo-panel" data-demo data-sample={sampleJson}>
+      <div class="panel-bar">
+        <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="host mono">codesight-latest.onrender.com</span>
+        <span class="panel-badge mono">live demo</span>
+      </div>
+
+      <div class="panel-grid">
+        <div class="request-side">
+          <p class="col-label mono">Request</p>
+
+          <ul class="endpoints">
+            <li class="endpoint">
+              <span class="method mono">GET</span>
+              <span class="ep-main">
+                <span class="ep-path mono">/health</span>
+                <span class="ep-note">status + response time</span>
+              </span>
+            </li>
+            <li class="endpoint">
+              <span class="method mono">GET</span>
+              <span class="ep-main">
+                <span class="ep-path mono">/overview</span>
+                <span class="ep-note">latest analysis summary</span>
+              </span>
+            </li>
+          </ul>
+
+          <button class="btn btn--primary send-btn" type="button" data-send>
+            <span data-send-label>Send request</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </button>
+
+          <p class="demo-hint">
+            Free tier sleeps when idle — the first call can take up to ~20&nbsp;s. Only these two GET endpoints are called
+            from this page.
+          </p>
+        </div>
+
+        <div class="response-side" aria-live="polite">
+          <div class="response-head">
+            <p class="col-label mono">Response</p>
+            <div class="status-wrap">
+              <span class="state-pill mono" data-state-pill data-state="idle">
+                <span class="state-dot" aria-hidden="true"></span>
+                <span data-state-label>idle</span>
+              </span>
+              <span class="timing mono" data-timing></span>
+            </div>
+          </div>
+
+          <div class="response-body" data-response>
+            <div class="idle-box">
+              <p class="idle-title">Nothing sent yet.</p>
+              <p class="idle-text">
+                Press <strong>Send request</strong> to call <code>GET /health</code> and <code>GET /overview</code> on the
+                live CodeSight API. Status, response time and the latest overview will appear here.
+              </p>
+              <p class="idle-saved mono">Saved fallback ready · captured {sample.capturedAt}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  type HealthBody = { ok?: boolean };
+
+  type OverviewLanguage = { name: string; files?: number; loc?: number; percent?: number };
+  type OverviewFramework = { name: string; kind?: string };
+  type Overview = {
+    root?: string;
+    files?: number;
+    loc?: number;
+    languages?: OverviewLanguage[];
+    frameworks?: OverviewFramework[];
+    entry_points?: string[];
+    ci?: string[];
+    license?: string | null;
+    tests?: { files?: number };
+    dependencies?: { direct?: number; dev?: number };
+  };
+
+  type SampleEndpoint = { path: string; status: number; elapsedMs: number; body: unknown };
+  type Sample = {
+    capturedAt: string;
+    endpoints: { baseUrl: string; health: SampleEndpoint; overview: SampleEndpoint };
+  };
+
+  type FetchOk = { ok: true; status: number; body: unknown; elapsedMs: number };
+  type FetchFail = { ok: false; reason: string };
+
+  const BASE = 'https://codesight-latest.onrender.com';
+  const HEALTH_TIMEOUT_MS = 20_000;
+  const OVERVIEW_TIMEOUT_MS = 8_000;
+  const SLOW_NOTE_DELAY_MS = 3_000;
+
+  const panel = document.querySelector<HTMLElement>('[data-demo]');
+
+  if (panel) {
+    const sample = JSON.parse(panel.dataset.sample ?? '{}') as Sample;
+    const sendBtn = panel.querySelector<HTMLButtonElement>('[data-send]')!;
+    const sendLabel = panel.querySelector<HTMLElement>('[data-send-label]')!;
+    const statePill = panel.querySelector<HTMLElement>('[data-state-pill]')!;
+    const stateLabel = panel.querySelector<HTMLElement>('[data-state-label]')!;
+    const timing = panel.querySelector<HTMLElement>('[data-timing]')!;
+    const response = panel.querySelector<HTMLElement>('[data-response]')!;
+
+    let busy = false;
+    let loadingNote: HTMLElement | null = null;
+
+    const h = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms)} ms`);
+    const fmtNumber = (n: number) => n.toLocaleString('en-US');
+    const fmtPercent = (p: number) => `${Number(p.toFixed(1))}%`;
+
+    const setState = (state: 'idle' | 'loading' | 'live' | 'saved', label: string) => {
+      statePill.dataset.state = state;
+      stateLabel.textContent = label;
+    };
+
+    const pretty = (value: unknown) => JSON.stringify(value, null, 2);
+
+    // The API's `root` can be a clone directory like
+    // /tmp/codesight/clones/owner__repo__1699999999 — show it as owner/repo.
+    const formatRepo = (root?: string) => {
+      if (!root) return 'unknown repository';
+      const match = root.match(/\/clones\/([^/]+)$/);
+      if (match) return match[1].replace(/__\d+$/, '').replace(/__/g, '/');
+      return root;
+    };
+
+    function endpointHead(
+      path: string,
+      status: number,
+      latency: string | null,
+      options: { saved?: boolean } = {},
+    ) {
+      const head = h('div', 'endpoint-head');
+      head.append(h('span', 'method mono', 'GET'), h('span', 'ep-path mono', path));
+      head.append(h('span', 'http-status mono', `${status} OK`));
+      if (options.saved) head.append(h('span', 'sample-tag mono', 'saved sample'));
+      if (latency) head.append(h('span', 'latency mono', latency));
+      return head;
+    }
+
+    function rawDetails(label: string, value: unknown) {
+      const details = h('details', 'raw-details');
+      details.append(h('summary', 'mono', label), h('pre', 'json-block mono', pretty(value)));
+      return details;
+    }
+
+    function emptyOverview() {
+      return h(
+        'p',
+        'empty-overview',
+        '200 OK — the overview is empty right now. No analysis has run since the server last restarted.',
+      );
+    }
+
+    function overviewSummary(overview: Overview) {
+      if (!overview || Object.keys(overview).length === 0) return emptyOverview();
+
+      const wrap = h('div', 'overview-summary');
+
+      const repo = h('p', 'overview-repo mono', 'latest analysis · ');
+      repo.append(h('strong', undefined, formatRepo(overview.root)));
+      wrap.append(repo);
+
+      const stats = [
+        ['Files', typeof overview.files === 'number' ? fmtNumber(overview.files) : null],
+        ['Lines of code', typeof overview.loc === 'number' ? fmtNumber(overview.loc) : null],
+        ['Test files', typeof overview.tests?.files === 'number' ? fmtNumber(overview.tests.files) : null],
+        ['CI workflows', Array.isArray(overview.ci) ? fmtNumber(overview.ci.length) : null],
+        ['License', overview.license ? overview.license : 'none detected'],
+      ].filter((entry): entry is [string, string] => entry[1] !== null);
+
+      if (stats.length > 0) {
+        const dl = h('dl', 'ov-stats');
+        for (const [label, value] of stats) {
+          const cell = h('div');
+          cell.append(h('dt', 'mono', label), h('dd', undefined, value));
+          dl.append(cell);
+        }
+        wrap.append(dl);
+      }
+
+      const langs = (overview.languages ?? [])
+        .filter((lang) => typeof lang.percent === 'number' && lang.percent > 0)
+        .sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0));
+
+      const addChipsRow = (label: string, chips: HTMLElement[]) => {
+        if (chips.length === 0) return;
+        const row = h('dl', 'ov-row');
+        const dd = h('dd');
+        dd.append(...chips);
+        row.append(h('dt', 'mono', label), dd);
+        wrap.append(row);
+      };
+
+      addChipsRow(
+        'Languages',
+        langs.map((lang) => h('span', 'tag', `${lang.name} ${fmtPercent(lang.percent ?? 0)}`)),
+      );
+
+      addChipsRow(
+        'Frameworks',
+        (overview.frameworks ?? []).map((fw) => h('span', 'tag', fw.name)),
+      );
+
+      addChipsRow(
+        'Entry points',
+        (overview.entry_points ?? []).map((entry) => h('span', 'tag', entry)),
+      );
+
+      return wrap;
+    }
+
+    function endpointResult(options: {
+      path: string;
+      status: number;
+      latency: string | null;
+      body: unknown;
+      saved?: boolean;
+      overview?: boolean;
+    }) {
+      const card = h('div', 'endpoint-result');
+      card.append(endpointHead(options.path, options.status, options.latency, { saved: options.saved }));
+
+      if (options.overview) {
+        card.append(overviewSummary((options.body ?? {}) as Overview));
+        card.append(rawDetails('Raw overview JSON', options.body));
+      } else {
+        card.append(h('pre', 'json-block mono', pretty(options.body)));
+      }
+
+      return card;
+    }
+
+    function renderLoading(title: string, note: string) {
+      response.replaceChildren();
+      const box = h('div', 'loading-box');
+      box.append(h('p', 'loading-title mono', title));
+      loadingNote = h('p', 'loading-note', note);
+      box.append(loadingNote);
+      response.append(box);
+    }
+
+    function showSavedBanner(text: string) {
+      const banner = h('div', 'saved-banner');
+      banner.append(h('span', 'saved-banner-tag mono', 'saved sample'), h('p', undefined, text));
+      return banner;
+    }
+
+    function renderSaved(reason: string) {
+      setState('saved', 'saved sample');
+      timing.textContent = `captured ${sample.capturedAt}`;
+
+      const { health, overview } = sample.endpoints;
+      const result = h('div', 'result');
+      result.append(
+        showSavedBanner(
+          `The live server did not answer (${reason}). You are looking at a saved sample captured on ${sample.capturedAt}. The free tier sleeps when idle — try live again in a few seconds.`,
+        ),
+      );
+      result.append(
+        endpointResult({
+          path: health.path,
+          status: health.status,
+          latency: `${fmtMs(health.elapsedMs)} at capture`,
+          body: health.body,
+          saved: true,
+        }),
+      );
+      result.append(
+        endpointResult({
+          path: overview.path,
+          status: overview.status,
+          latency: `${fmtMs(overview.elapsedMs)} at capture`,
+          body: overview.body,
+          saved: true,
+          overview: true,
+        }),
+      );
+
+      response.replaceChildren(result);
+    }
+
+    function renderLiveHealth(health: FetchOk, pendingOverview: boolean) {
+      const result = h('div', 'result');
+      result.append(
+        endpointResult({
+          path: '/health',
+          status: health.status,
+          latency: fmtMs(health.elapsedMs),
+          body: health.body,
+        }),
+      );
+
+      if (pendingOverview) {
+        const box = h('div', 'loading-box');
+        box.append(
+          h('p', 'loading-title mono', '→ GET /overview'),
+          h('p', 'loading-note', 'Health is up — fetching the latest analysis overview…'),
+        );
+        result.append(box);
+      }
+
+      response.replaceChildren(result);
+    }
+
+    function renderLiveOverview(
+      health: FetchOk,
+      overview: { ok: true; status: number; body: unknown; elapsedMs: number } | { ok: false; reason: string },
+    ) {
+      const result = h('div', 'result');
+      result.append(
+        endpointResult({
+          path: '/health',
+          status: health.status,
+          latency: fmtMs(health.elapsedMs),
+          body: health.body,
+        }),
+      );
+
+      if (overview.ok) {
+        result.append(
+          endpointResult({
+            path: '/overview',
+            status: overview.status,
+            latency: fmtMs(overview.elapsedMs),
+            body: overview.body,
+            overview: true,
+          }),
+        );
+        timing.textContent = `health ${fmtMs(health.elapsedMs)} · overview ${fmtMs(overview.elapsedMs)}`;
+      } else {
+        const { overview: savedOverview } = sample.endpoints;
+        result.append(
+          showSavedBanner(
+            `The overview request failed (${overview.reason}), so this part is the saved overview captured on ${sample.capturedAt}.`,
+          ),
+        );
+        result.append(
+          endpointResult({
+            path: savedOverview.path,
+            status: savedOverview.status,
+            latency: `${fmtMs(savedOverview.elapsedMs)} at capture`,
+            body: savedOverview.body,
+            saved: true,
+            overview: true,
+          }),
+        );
+        timing.textContent = `health ${fmtMs(health.elapsedMs)}`;
+      }
+
+      response.replaceChildren(result);
+    }
+
+    function finish(label: string) {
+      busy = false;
+      sendBtn.disabled = false;
+      sendLabel.textContent = label;
+    }
+
+    async function fetchJson(path: string, timeoutMs: number): Promise<FetchOk | FetchFail> {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+      const started = performance.now();
+
+      try {
+        const res = await fetch(`${BASE}${path}`, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const text = await res.text();
+        const elapsedMs = Math.max(1, Math.round(performance.now() - started));
+
+        if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
+
+        try {
+          return { ok: true, status: res.status, body: JSON.parse(text), elapsedMs };
+        } catch {
+          return { ok: false, reason: 'invalid JSON' };
+        }
+      } catch (err) {
+        const aborted = err instanceof DOMException && err.name === 'AbortError';
+        return { ok: false, reason: aborted ? 'timed out' : 'network error' };
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+
+    async function run() {
+      if (busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      sendLabel.textContent = 'Sending…';
+      timing.textContent = '';
+      setState('loading', 'calling');
+      renderLoading('→ GET /health', 'Calling the live CodeSight API…');
+
+      const slowTimer = window.setTimeout(() => {
+        if (loadingNote) {
+          loadingNote.textContent =
+            'Still waking the server — the free tier sleeps when idle. Waiting up to 20 s, then a saved sample appears.';
+        }
+      }, SLOW_NOTE_DELAY_MS);
+
+      const health = await fetchJson('/health', HEALTH_TIMEOUT_MS);
+      window.clearTimeout(slowTimer);
+
+      if (!health.ok) {
+        renderSaved(`health ${health.reason}`);
+        finish('Try live again');
+        return;
+      }
+
+      const healthBody = (health.body ?? {}) as HealthBody;
+      if (healthBody.ok !== true) {
+        renderSaved('unexpected health response');
+        finish('Try live again');
+        return;
+      }
+
+      setState('live', 'live');
+      timing.textContent = `health ${fmtMs(health.elapsedMs)}`;
+      renderLiveHealth(health, true);
+
+      const overview = await fetchJson('/overview', OVERVIEW_TIMEOUT_MS);
+      renderLiveOverview(health, overview);
+      finish('Send request again');
+    }
+
+    sendBtn.addEventListener('click', () => {
+      void run();
+    });
+  }
+</script>
+
+<style>
+  .demo-panel {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem clamp(14px, 2vw, 20px);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .window-dots {
+    display: inline-flex;
+    gap: 5px;
+    flex: none;
+  }
+
+  .window-dots span {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+  }
+
+  .host {
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .panel-badge {
+    flex: none;
+    margin-left: auto;
+    padding: 0.18rem 0.55rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+
+  .request-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: clamp(18px, 2.4vw, 26px);
+    border-right: 1px solid var(--line);
+  }
+
+  .col-label {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .endpoints {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .endpoint {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+
+  .method {
+    padding-top: 2px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+
+  .ep-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .ep-path {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .ep-note {
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .send-btn {
+    align-self: flex-start;
+  }
+
+  .send-btn:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  .demo-hint {
+    margin-top: auto;
+    font-size: var(--text-xs);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .response-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: clamp(18px, 2.4vw, 26px);
+  }
+
+  .response-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+  }
+
+  .status-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.8rem;
+  }
+
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .state-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .state-pill[data-state='idle'] .state-dot {
+    background: var(--muted);
+  }
+
+  .state-pill[data-state='live'] {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .state-pill[data-state='saved'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .state-pill[data-state='loading'] .state-dot {
+    animation: demo-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes demo-pulse {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .state-pill[data-state='loading'] .state-dot {
+      animation: none;
+    }
+  }
+
+  .timing {
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .response-body {
+    min-width: 0;
+  }
+
+  .idle-box,
+  .loading-box {
+    padding: clamp(14px, 2vw, 20px);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+
+  .idle-title {
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .idle-text {
+    margin-top: 0.35rem;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .idle-text strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .idle-text code,
+  .demo-hint code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    color: var(--ink-2);
+  }
+
+  .idle-saved {
+    margin-top: 0.8rem;
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .loading-title {
+    font-size: var(--text-sm);
+    color: var(--ink);
+  }
+
+  .loading-note {
+    margin-top: 0.45rem;
+    font-size: var(--text-xs);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  /* Result blocks are created by the script, so they are styled globally. */
+  :global(.result) {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  :global(.saved-banner) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  :global(.saved-banner-tag) {
+    flex: none;
+    padding: 0.12rem 0.45rem;
+    border-radius: 4px;
+    background: var(--ink);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--bg);
+    margin-top: 0.1rem;
+    white-space: nowrap;
+  }
+
+  :global(.endpoint-result) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  :global(.endpoint-head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-xs);
+  }
+
+  :global(.endpoint-head .method) {
+    color: var(--accent);
+    font-weight: 600;
+    padding-top: 0;
+  }
+
+  :global(.endpoint-head .ep-path) {
+    font-size: var(--text-sm);
+  }
+
+  :global(.http-status) {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  :global(.sample-tag) {
+    padding: 0.1rem 0.42rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--surface-2);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  :global(.latency) {
+    margin-left: auto;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  :global(.json-block) {
+    margin: 0;
+    padding: 0.85rem 0.9rem;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  :global(.overview-summary) {
+    display: grid;
+    gap: 0.9rem;
+    padding: 0.95rem 0.9rem;
+  }
+
+  :global(.overview-repo) {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  :global(.overview-repo strong) {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  :global(.ov-stats) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  :global(.ov-stats > div) {
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+  }
+
+  :global(.ov-stats dt) {
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  :global(.ov-stats dd) {
+    margin: 0.25rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.ov-row) {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 0.35rem 0.75rem;
+    align-items: start;
+  }
+
+  :global(.ov-row dt) {
+    padding-top: 0.3rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  :global(.ov-row dd) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+  }
+
+  :global(.empty-overview) {
+    padding: 0.9rem;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  :global(.raw-details) {
+    border-top: 1px solid var(--line);
+  }
+
+  :global(.raw-details summary) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 0.55rem 0.9rem;
+    cursor: pointer;
+    list-style: none;
+    font-size: var(--text-xs);
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+
+  :global(.raw-details summary::-webkit-details-marker) {
+    display: none;
+  }
+
+  :global(.raw-details summary::after) {
+    content: '+';
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--ink-2);
+  }
+
+  :global(.raw-details[open] summary::after) {
+    content: '−';
+  }
+
+  :global(.raw-details .json-block) {
+    max-height: 260px;
+    overflow: auto;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 860px) {
+    .panel-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .request-side {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .demo-hint {
+      margin-top: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .send-btn {
+      width: 100%;
+    }
+
+    :global(.ov-row) {
+      grid-template-columns: 1fr;
+      gap: 0.3rem;
+    }
+
+    :global(.ov-row dt) {
+      padding-top: 0;
+    }
+
+    :global(.saved-banner) {
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+  }
+</style>

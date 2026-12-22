@@ -1,0 +1,136 @@
+{
+  "capturedAt": "2026-12-22",
+  "note": "Real responses captured from the production CodeSight API. Used only as a fallback when the live server does not answer.",
+  "endpoints": {
+    "baseUrl": "https://codesight-latest.onrender.com",
+    "health": {
+      "path": "/health",
+      "status": 200,
+      "elapsedMs": 440,
+      "body": {
+        "ok": true
+      }
+    },
+    "overview": {
+      "path": "/overview",
+      "status": 200,
+      "elapsedMs": 312,
+      "body": {
+        "root": "Valton13/codesight",
+        "files": 60,
+        "loc": 8247,
+        "languages": [
+          {
+            "name": "Python",
+            "files": 16,
+            "loc": 2223,
+            "percent": 27.0
+          },
+          {
+            "name": "Data",
+            "files": 7,
+            "loc": 0,
+            "percent": 0.0
+          },
+          {
+            "name": "C++",
+            "files": 6,
+            "loc": 2227,
+            "percent": 27.0
+          },
+          {
+            "name": "Shell",
+            "files": 5,
+            "loc": 146,
+            "percent": 1.8
+          },
+          {
+            "name": "TypeScript",
+            "files": 5,
+            "loc": 1497,
+            "percent": 18.2
+          },
+          {
+            "name": "C",
+            "files": 4,
+            "loc": 202,
+            "percent": 2.4
+          },
+          {
+            "name": "Docs",
+            "files": 2,
+            "loc": 0,
+            "percent": 0.0
+          },
+          {
+            "name": "HTML",
+            "files": 1,
+            "loc": 14,
+            "percent": 0.2
+          },
+          {
+            "name": "CSS",
+            "files": 1,
+            "loc": 1938,
+            "percent": 23.5
+          }
+        ],
+        "frameworks": [
+          {
+            "name": "FastAPI",
+            "kind": "backend"
+          },
+          {
+            "name": "React",
+            "kind": "frontend"
+          },
+          {
+            "name": "Vite",
+            "kind": "frontend"
+          },
+          {
+            "name": "gRPC",
+            "kind": "infra"
+          }
+        ],
+        "package_managers": [],
+        "entry_points": [
+          "python/server.py",
+          "src/main.cpp",
+          "test_project/main.py"
+        ],
+        "commands": {
+          "run": [],
+          "build": [],
+          "test": [
+            "pytest"
+          ],
+          "lint": []
+        },
+        "ci": [
+          ".github/workflows/docker.yml",
+          ".github/workflows/ci.yml"
+        ],
+        "license": "MIT",
+        "docs": {
+          "readme": true,
+          "docs_dir": true,
+          "examples": false
+        },
+        "monorepo": {
+          "detected": false,
+          "tool": null,
+          "workspaces": []
+        },
+        "tests": {
+          "files": 5
+        },
+        "dependencies": {
+          "direct": 0,
+          "dev": 0,
+          "names": []
+        }
+      }
+    }
+  }
+}
