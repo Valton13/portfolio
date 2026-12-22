@@ -142,7 +142,7 @@ result:
 
 ## Intro, motion and reduced motion
 
-- **Intro overlay** (`src/components/Intro.astro`): the first visit in a browser tab plays a ~2.5 s terminal
+- **Intro overlay** (`src/components/Intro.astro`): the first visit in a browser tab plays a ~2.2 s terminal
   sequence — `GET /backend-engineer` types out, `200 OK` appears, then the page is revealed. It has a **Skip
   intro** button (focused on open) and **Esc** also dismisses it. It plays **once per visit** (`sessionStorage`
   key `intro-seen`) and is **off for `prefers-reduced-motion`**. An inline script in `BaseLayout.astro` decides

@@ -35,16 +35,16 @@
   <div class="intro-progress" aria-hidden="true"></div>
 </div>
 
-<script>
-  const INTRO_END_MS = 2250;
-  const LEAVE_MS = 290;
+<script is:inline>
+  (() => {
+    const INTRO_END_MS = 1950;
+    const LEAVE_MS = 270;
+    const intro = document.querySelector('[data-intro]');
+    const skipBtn = intro && intro.querySelector('[data-intro-skip]');
+    const root = document.documentElement;
 
-  const intro = document.querySelector<HTMLElement>('[data-intro]');
-  const skipBtn = intro?.querySelector<HTMLButtonElement>('[data-intro-skip]');
-  const root = document.documentElement;
-  const main = document.getElementById('main');
+    if (!intro || !root.classList.contains('intro-pending')) return;
 
-  if (intro && root.classList.contains('intro-pending')) {
     let finished = false;
     let endTimer = 0;
 
@@ -65,7 +65,8 @@
 
       const active = document.activeElement;
       if (active === skipBtn || active === document.body) {
-        main?.focus({ preventScroll: true });
+        const main = document.getElementById('main');
+        if (main) main.focus({ preventScroll: true });
       }
 
       window.setTimeout(() => {
@@ -75,10 +76,10 @@
 
     root.classList.add('intro-pending');
     intro.classList.add('is-active');
-    skipBtn?.focus({ preventScroll: true });
+    if (skipBtn) skipBtn.focus({ preventScroll: true });
 
     endTimer = window.setTimeout(finish, INTRO_END_MS);
-    skipBtn?.addEventListener('click', finish);
+    if (skipBtn) skipBtn.addEventListener('click', finish);
     document.addEventListener(
       'keydown',
       (event) => {
@@ -86,7 +87,7 @@
       },
       { passive: true },
     );
-  }
+  })();
 </script>
 
 <style>
@@ -149,14 +150,14 @@
     width: 0;
     overflow: hidden;
     white-space: nowrap;
-    animation: intro-type 0.5s steps(21, end) 0.15s forwards;
+    animation: intro-type 0.42s steps(21, end) 0.1s forwards;
   }
 
   .intro-line--res {
     color: #3ddc97;
     font-weight: 500;
     opacity: 0;
-    animation: intro-in 0.28s var(--ease) 0.85s forwards;
+    animation: intro-in 0.24s var(--ease) 0.62s forwards;
   }
 
   .intro-dot {
@@ -175,7 +176,7 @@
     line-height: 1.5;
     color: #ecefec;
     opacity: 0;
-    animation: intro-in 0.32s var(--ease) 1.2s forwards;
+    animation: intro-in 0.28s var(--ease) 0.98s forwards;
     white-space: normal;
   }
 
@@ -225,7 +226,7 @@
     background: #3ddc97;
     transform: scaleX(0);
     transform-origin: left;
-    animation: intro-progress 2.05s linear 0.15s forwards;
+    animation: intro-progress 1.72s linear 0.08s forwards;
   }
 
   @keyframes intro-type {
