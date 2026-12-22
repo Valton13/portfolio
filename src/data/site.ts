@@ -16,7 +16,7 @@ export const site = {
     'Nilesh Pradhan is a backend-focused software engineer and student in Mumbai. He builds backend systems and measures how they behave.',
   links: {
     github: 'https://github.com/Valton13',
-    linkedin: 'https://linkedin.com/in/nileshpradhan-74b053357',
+    linkedin: 'https://www.linkedin.com/in/nilesh-prdhan-74b053357',
     leetcode: 'https://leetcode.com/u/valton_13',
     resume: '/resume.pdf',
     llms: '/llms.txt',
