@@ -1,0 +1,166 @@
+---
+import { site } from '../data/site';
+import ApiExplorer from './ApiExplorer.astro';
+---
+
+<section class="hero" aria-label="Introduction">
+  <div class="container">
+    <div class="req-line mono">
+      <span>GET /backend-engineer</span>
+      <span class="req-proto">HTTP/1.1</span>
+    </div>
+
+    <h1 class="name" data-collapse-trigger>Nilesh Pradhan</h1>
+
+    <p class="meta">
+      <span>{site.role}</span>
+      <span class="meta-loc">
+        <span class="sep sep--role" aria-hidden="true">·</span>
+        <span>{site.locationShort}</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="mono clock"><span data-clock>--:--</span> IST</span>
+      </span>
+    </p>
+
+    <p class="open">
+      <span class="status-dot" aria-hidden="true"></span>
+      Open to backend internships and jobs
+    </p>
+
+    <p class="statement">
+      I build backend systems and measure how they behave<span class="dot">.</span>
+    </p>
+
+    <div class="actions">
+      <a class="btn btn--primary" href={site.links.github} target="_blank" rel="noopener noreferrer">
+        GitHub <span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="btn" href={site.links.resume}>
+        Resume <span class="arrow arrow--down" aria-hidden="true">↓</span>
+      </a>
+    </div>
+
+    <ApiExplorer />
+  </div>
+</section>
+
+<script>
+  // Live Mumbai time (IST). Text only — no motion.
+  const clockEls = document.querySelectorAll<HTMLElement>('[data-clock]');
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const tick = () => {
+    const text = formatter.format(new Date());
+    clockEls.forEach((el) => (el.textContent = text));
+  };
+  tick();
+  window.setInterval(tick, 30_000);
+</script>
+
+<style>
+  .hero {
+    padding-block: clamp(40px, 7vw, 88px) clamp(56px, 9vw, 116px);
+  }
+
+  .req-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--ink-2);
+  }
+
+  .req-proto {
+    color: var(--muted);
+  }
+
+  .name {
+    margin-top: clamp(18px, 3vw, 36px);
+    font-size: clamp(2.9rem, 9.6vw, 9.25rem);
+    font-weight: 680;
+    letter-spacing: -0.055em;
+    line-height: 0.92;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.65rem;
+    margin-top: clamp(18px, 2.4vw, 28px);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  .meta-loc {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.65rem;
+  }
+
+  .sep {
+    color: var(--line-strong);
+  }
+
+  @media (max-width: 680px) {
+    .sep--role {
+      display: none;
+    }
+  }
+
+  .clock {
+    font-size: var(--text-xs);
+    letter-spacing: 0.03em;
+    color: var(--ink-2);
+  }
+
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 1.1rem;
+    padding: 0.32rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+
+  .statement {
+    max-width: 17ch;
+    margin-top: clamp(36px, 6vw, 72px);
+    font-size: clamp(2rem, 1.1rem + 4vw, 4.6rem);
+    font-weight: 620;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+
+  .statement .dot {
+    color: var(--accent);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: clamp(28px, 4vw, 44px);
+  }
+
+  .arrow--down {
+    transition: transform var(--dur) var(--ease);
+  }
+
+  .btn:hover .arrow--down {
+    transform: translateY(2px);
+  }
+</style>

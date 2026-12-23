@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 470" role="img" aria-labelledby="rd-title rd-desc">
+  <title id="rd-title">Smart Document Redactor architecture diagram</title>
+  <desc id="rd-desc">A PDF is uploaded through a Flask REST API, text is extracted with PyMuPDF and pdfplumber as fallback, regex plus NLP detects 24 or more PII types, and the underlying text is removed before the redacted PDF is returned. Redis handles caching and per-client rate limiting, PostgreSQL stores job metadata, multithreading handles 50+ page files, and files are processed in memory and auto-deleted after 5 minutes.</desc>
+  <defs>
+    <marker id="rd-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="d-arrowhead"/>
+    </marker>
+  </defs>
+
+  <!-- Stage 1 -->
+  <rect x="16" y="96" width="214" height="196" rx="12" class="d-box"/>
+  <text x="32" y="122" class="d-eyebrow">STAGE 01 · INGEST</text>
+  <text x="32" y="149" class="d-title">REST API</text>
+  <line x1="32" y1="163" x2="214" y2="163" class="d-divider"/>
+  <text x="32" y="188" class="d-line">PDF upload</text>
+  <text x="32" y="212" class="d-line">file validation</text>
+  <text x="32" y="236" class="d-line">Python · Flask</text>
+  <text x="32" y="260" class="d-line">Docker container</text>
+
+  <!-- Stage 2 -->
+  <rect x="281" y="96" width="214" height="196" rx="12" class="d-box"/>
+  <text x="297" y="122" class="d-eyebrow">STAGE 02 · EXTRACT</text>
+  <text x="297" y="149" class="d-title">Text extraction</text>
+  <line x1="297" y1="163" x2="479" y2="163" class="d-divider"/>
+  <text x="297" y="188" class="d-line">PyMuPDF (primary)</text>
+  <text x="297" y="212" class="d-line">pdfplumber (fallback)</text>
+  <text x="297" y="236" class="d-line">page text + offsets</text>
+  <text x="297" y="260" class="d-line">processed in memory</text>
+
+  <!-- Stage 3 -->
+  <rect x="546" y="96" width="214" height="196" rx="12" class="d-box"/>
+  <text x="562" y="122" class="d-eyebrow">STAGE 03 · DETECT</text>
+  <text x="562" y="149" class="d-title">PII detection</text>
+  <line x1="562" y1="163" x2="744" y2="163" class="d-divider"/>
+  <text x="562" y="188" class="d-line">regex + NLP</text>
+  <text x="562" y="212" class="d-line">24+ PII types</text>
+  <text x="562" y="236" class="d-line">names · emails · phones</text>
+  <text x="562" y="260" class="d-line">bank accounts · Aadhaar</text>
+
+  <!-- Stage 4 -->
+  <rect x="811" y="96" width="214" height="196" rx="12" class="d-box"/>
+  <text x="827" y="122" class="d-eyebrow">STAGE 04 · REMOVE</text>
+  <text x="827" y="149" class="d-title">Text removal</text>
+  <line x1="827" y1="163" x2="1009" y2="163" class="d-divider"/>
+  <text x="827" y="188" class="d-line">deletes underlying text</text>
+  <text x="827" y="212" class="d-line">not just black boxes</text>
+  <text x="827" y="236" class="d-line">redacted PDF returned</text>
+  <text x="827" y="260" class="d-line">metadata stripped</text>
+
+  <!-- Hand-off arrows -->
+  <text x="255" y="82" class="d-label" text-anchor="middle">upload</text>
+  <line x1="236" y1="194" x2="278" y2="194" class="d-arrow" marker-end="url(#rd-arrow)"/>
+
+  <text x="520" y="82" class="d-label" text-anchor="middle">text</text>
+  <line x1="501" y1="194" x2="543" y2="194" class="d-arrow" marker-end="url(#rd-arrow)"/>
+
+  <text x="785" y="82" class="d-label" text-anchor="middle">PII spans</text>
+  <line x1="766" y1="194" x2="808" y2="194" class="d-arrow" marker-end="url(#rd-arrow)"/>
+
+  <!-- Supporting pieces -->
+  <rect x="16" y="330" width="1008" height="112" rx="12" class="d-box"/>
+  <line x1="268" y1="352" x2="268" y2="420" class="d-divider"/>
+  <line x1="520" y1="352" x2="520" y2="420" class="d-divider"/>
+  <line x1="772" y1="352" x2="772" y2="420" class="d-divider"/>
+
+  <text x="36" y="358" class="d-eyebrow">REDIS</text>
+  <text x="36" y="382" class="d-line">caching</text>
+  <text x="36" y="404" class="d-line">per-client rate limiting</text>
+
+  <text x="288" y="358" class="d-eyebrow">POSTGRESQL</text>
+  <text x="288" y="382" class="d-line">job metadata only</text>
+  <text x="288" y="404" class="d-muted">no document content</text>
+
+  <text x="540" y="358" class="d-eyebrow">MULTITHREADING</text>
+  <text x="540" y="382" class="d-line">50+ page files</text>
+
+  <text x="792" y="358" class="d-eyebrow">IN MEMORY · 5 MIN</text>
+  <text x="792" y="382" class="d-line">files auto-deleted</text>
+</svg>

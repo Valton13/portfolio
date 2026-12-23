@@ -1,0 +1,123 @@
+---
+---
+
+<button
+  id="theme-toggle"
+  class="theme-toggle"
+  type="button"
+  aria-label="Switch color theme"
+  title="Switch color theme"
+>
+  <!-- Moon: shown in light mode (action = go dark) -->
+  <svg class="icon icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path
+      d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 20.9 15.4a.6.6 0 0 0-.7-.8Z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linejoin="round"></path>
+  </svg>
+  <!-- Sun: shown in dark mode (action = go light) -->
+  <svg class="icon icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"></circle>
+    <path
+      d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"></path>
+  </svg>
+  <span class="sr-only" aria-live="polite" data-theme-label></span>
+</button>
+
+<style>
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    transition:
+      background-color var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+  }
+
+  .theme-toggle:hover {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+
+  /* Visible icon follows the active theme. */
+  .icon-sun {
+    display: none;
+  }
+
+  :root[data-theme='dark'] .icon-sun {
+    display: block;
+  }
+
+  :root[data-theme='dark'] .icon-moon {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .icon-sun {
+      display: block;
+    }
+
+    :root:not([data-theme='light']) .icon-moon {
+      display: none;
+    }
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = 'theme';
+  const toggle = document.getElementById('theme-toggle');
+  const label = toggle?.querySelector<HTMLElement>('[data-theme-label]');
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  if (toggle) {
+    const effectiveTheme = (): 'light' | 'dark' => {
+      const explicit = document.documentElement.dataset.theme;
+      if (explicit === 'light' || explicit === 'dark') return explicit;
+      return media.matches ? 'dark' : 'light';
+    };
+
+    const sync = () => {
+      const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+      const message = `Switch to ${next} theme`;
+      toggle.setAttribute('aria-label', message);
+      toggle.setAttribute('title', message);
+      if (label) label.textContent = `${effectiveTheme()} theme`;
+    };
+
+    toggle.addEventListener('click', () => {
+      const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch (_) {}
+      sync();
+    });
+
+    media.addEventListener('change', sync);
+    sync();
+  }
+</script>

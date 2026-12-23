@@ -1,0 +1,462 @@
+---
+import { getCollection } from 'astro:content';
+import { experience, site } from '../data/site';
+
+const projects = (
+  await getCollection('projects', ({ data }) => !data.draft && data.status === 'finished')
+).sort((a, b) => a.data.order - b.data.order);
+
+const projectRows = projects.map((project) => ({
+  title: project.data.title,
+  detail: project.data.result
+    ? `${project.data.result.value} ${project.data.result.label}`
+    : project.data.tagline,
+  href: `/projects/${project.id}/`,
+}));
+
+const socials = [
+  { label: 'GitHub', href: site.links.github },
+  { label: 'LinkedIn', href: site.links.linkedin },
+  { label: 'LeetCode', href: site.links.leetcode },
+];
+---
+
+<div class="api-explorer" data-api-explorer>
+  <div class="api-head mono">
+    <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="api-title">Try the portfolio API</span>
+    <span class="api-hint">static responses · no request sent</span>
+  </div>
+
+  <div class="api-controls" role="group" aria-label="Portfolio API endpoints">
+    <button
+      class="api-btn mono"
+      type="button"
+      id="api-btn-projects"
+      data-api-target="projects"
+      aria-pressed="true"
+      aria-controls="api-panel-projects"
+    >
+      <span class="api-method">GET</span>
+      <span class="api-path">/projects</span>
+    </button>
+    <button
+      class="api-btn mono"
+      type="button"
+      id="api-btn-experience"
+      data-api-target="experience"
+      aria-pressed="false"
+      aria-controls="api-panel-experience"
+    >
+      <span class="api-method">GET</span>
+      <span class="api-path">/experience</span>
+    </button>
+    <button
+      class="api-btn mono"
+      type="button"
+      id="api-btn-contact"
+      data-api-target="contact"
+      aria-pressed="false"
+      aria-controls="api-panel-contact"
+    >
+      <span class="api-method">GET</span>
+      <span class="api-path">/contact</span>
+    </button>
+  </div>
+
+  <div class="api-response" data-api-response aria-live="polite" aria-atomic="true">
+    <section class="api-panel" id="api-panel-projects" data-api-panel="projects" aria-labelledby="api-btn-projects">
+      <div class="api-res-head mono">
+        <span class="api-method">GET</span>
+        <span class="api-res-path">/projects</span>
+        <span class="api-status">200 OK</span>
+      </div>
+      <ul class="api-rows">
+        {
+          projectRows.map((row) => (
+            <li>
+              <a class="api-row-title" href={row.href}>
+                {row.title}
+              </a>
+              <span class="api-row-detail">{row.detail}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section
+      class="api-panel"
+      id="api-panel-experience"
+      data-api-panel="experience"
+      aria-labelledby="api-btn-experience"
+      hidden
+    >
+      <div class="api-res-head mono">
+        <span class="api-method">GET</span>
+        <span class="api-res-path">/experience</span>
+        <span class="api-status">200 OK</span>
+      </div>
+      <p class="api-lead">{experience[0]}</p>
+      <ul class="api-rows api-rows--bullets">
+        {experience.slice(1).map((line) => <li>{line}</li>)}
+      </ul>
+    </section>
+
+    <section
+      class="api-panel"
+      id="api-panel-contact"
+      data-api-panel="contact"
+      aria-labelledby="api-btn-contact"
+      hidden
+    >
+      <div class="api-res-head mono">
+        <span class="api-method">GET</span>
+        <span class="api-res-path">/contact</span>
+        <span class="api-status">200 OK</span>
+      </div>
+      <p class="api-lead">Open to backend internships and jobs. Email is the best way to reach me.</p>
+      <p class="api-contact-email">
+        <a href={`mailto:${site.email}`}>{site.email}</a>
+      </p>
+      <ul class="api-socials" aria-label="Elsewhere">
+        {
+          socials.map((item) => (
+            <li>
+              <a href={item.href} target="_blank" rel="noopener noreferrer">
+                {item.label} <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+  const explorer = document.querySelector<HTMLElement>('[data-api-explorer]');
+
+  if (explorer) {
+    const buttons = Array.from(explorer.querySelectorAll<HTMLButtonElement>('[data-api-target]'));
+    const panels = Array.from(explorer.querySelectorAll<HTMLElement>('[data-api-panel]'));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const select = (target: string) => {
+      for (const btn of buttons) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.apiTarget === target));
+      }
+
+      for (const panel of panels) {
+        const active = panel.dataset.apiPanel === target;
+        panel.hidden = !active;
+        panel.classList.remove('is-entering');
+        if (active && !reduceMotion.matches) {
+          void panel.offsetWidth;
+          panel.classList.add('is-entering');
+        }
+      }
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        select(btn.dataset.apiTarget ?? 'projects');
+      });
+
+      btn.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const index = buttons.indexOf(btn);
+        let nextIndex = index;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % buttons.length;
+        if (event.key === 'ArrowLeft') nextIndex = (index - 1 + buttons.length) % buttons.length;
+        if (event.key === 'Home') nextIndex = 0;
+        if (event.key === 'End') nextIndex = buttons.length - 1;
+        const next = buttons[nextIndex];
+        next.focus();
+        select(next.dataset.apiTarget ?? 'projects');
+      });
+    }
+  }
+</script>
+
+<style>
+  .api-explorer {
+    margin-top: clamp(28px, 4vw, 44px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .api-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem clamp(14px, 2vw, 20px);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+
+  .window-dots {
+    display: inline-flex;
+    gap: 5px;
+    flex: none;
+  }
+
+  .window-dots span {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+  }
+
+  .api-title {
+    color: var(--ink-2);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .api-hint {
+    margin-left: auto;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .api-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: clamp(14px, 2vw, 20px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .api-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1.2;
+    transition:
+      background-color 180ms var(--ease),
+      border-color 180ms var(--ease),
+      color 180ms var(--ease);
+  }
+
+  .api-btn:hover {
+    background: var(--accent-soft);
+  }
+
+  .api-btn[aria-pressed='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .api-method {
+    color: var(--method);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .api-path {
+    color: inherit;
+  }
+
+  .api-response {
+    padding: clamp(14px, 2vw, 20px);
+    background: var(--bg);
+  }
+
+  .api-panel {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .api-panel[hidden] {
+    display: none;
+  }
+
+  .api-panel.is-entering {
+    animation: api-panel-in 220ms var(--ease);
+  }
+
+  @keyframes api-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .api-res-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-xs);
+  }
+
+  .api-res-path {
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+  }
+
+  .api-status {
+    margin-left: auto;
+    color: var(--status);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .api-lead {
+    font-size: var(--text-sm);
+    font-weight: 550;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+
+  .api-rows {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .api-rows li {
+    display: grid;
+    gap: 0.1rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .api-rows li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .api-rows--bullets li {
+    position: relative;
+    padding-left: 1rem;
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .api-rows--bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .api-row-title {
+    width: fit-content;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .api-row-title:hover {
+    color: var(--accent);
+  }
+
+  .api-row-detail {
+    color: var(--muted);
+  }
+
+  .api-contact-email {
+    font-size: clamp(1.1rem, 1rem + 0.6vw, 1.4rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .api-contact-email a {
+    color: var(--ink);
+    text-decoration-color: var(--line-strong);
+  }
+
+  .api-contact-email a:hover {
+    color: var(--accent);
+  }
+
+  .api-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .api-socials a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 36px;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .api-socials a:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  @media (max-width: 560px) {
+    .api-hint {
+      display: none;
+    }
+
+    .api-controls {
+      flex-direction: column;
+    }
+
+    .api-btn {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .api-status {
+      margin-left: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .api-btn {
+      transition: none;
+    }
+
+    .api-panel.is-entering {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nilesh Pradhan — social share image</title>
+    <style>
+      @font-face {
+        font-family: 'Geist';
+        src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: 'Geist Mono';
+        src: url('../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+        font-weight: 100 900;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 56px 64px 52px;
+        background: #0b0f0e;
+        color: #ecefec;
+        font-family: 'Geist', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        position: relative;
+      }
+
+      /* faint grid backdrop */
+      body::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(236, 239, 236, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(236, 239, 236, 0.045) 1px, transparent 1px);
+        background-size: 64px 64px;
+        pointer-events: none;
+      }
+
+      .row {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .mono {
+        font-family: 'Geist Mono', ui-monospace, monospace;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #ecefec;
+        color: #0b0f0e;
+        font-family: 'Geist Mono', ui-monospace, monospace;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .mark::after {
+        content: '';
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #3ddc97;
+        box-shadow: 0 0 0 2px #0b0f0e;
+      }
+
+      .url {
+        font-family: 'Geist Mono', ui-monospace, monospace;
+        font-size: 15px;
+        letter-spacing: 0.02em;
+        color: #93a09a;
+      }
+
+      .middle {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        gap: 22px;
+      }
+
+      .req {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-family: 'Geist Mono', ui-monospace, monospace;
+        font-size: 17px;
+        letter-spacing: 0.02em;
+      }
+
+      .req .path {
+        color: #ecefec;
+      }
+
+      .req .arrow {
+        color: #3ddc97;
+      }
+
+      .req .ok {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #3ddc97;
+      }
+
+      .req .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #3ddc97;
+      }
+
+      h1 {
+        font-size: 78px;
+        font-weight: 660;
+        letter-spacing: -0.045em;
+        line-height: 1.02;
+        max-width: 1020px;
+      }
+
+      h1 .accent {
+        color: #3ddc97;
+      }
+
+      .bottom {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding-top: 22px;
+        border-top: 1px solid rgba(236, 239, 236, 0.14);
+        font-family: 'Geist Mono', ui-monospace, monospace;
+        font-size: 15px;
+        letter-spacing: 0.02em;
+        color: #93a09a;
+      }
+
+      .bottom b {
+        font-weight: 500;
+        color: #ecefec;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <div class="brand"><span class="mark">NP</span> Nilesh Pradhan</div>
+      <div class="url">nilesh-portfolio-swart.vercel.app</div>
+    </div>
+
+    <div class="middle">
+      <div class="req">
+        <span class="path">→ GET /backend-engineer</span>
+        <span class="ok"><span class="dot"></span> 200 OK</span>
+      </div>
+      <h1>I build backend systems and measure how they behave<span class="accent">.</span></h1>
+    </div>
+
+    <div class="bottom">
+      <span><b>backend engineer &amp; student</b> · Mumbai, India</span>
+      <span>CodeSight · Smart Document Redactor · FlowGraph</span>
+    </div>
+  </body>
+</html>

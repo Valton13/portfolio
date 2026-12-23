@@ -1,0 +1,248 @@
+---
+import SectionHeader from './SectionHeader.astro';
+import { experience, site } from '../data/site';
+
+const skills = [
+  { label: 'Languages', items: ['Python', 'C++ (C++20)', 'C', 'SQL', 'JavaScript', 'TypeScript'] },
+  { label: 'Backend and APIs', items: ['REST', 'FastAPI', 'Flask', 'gRPC', 'Protocol Buffers', 'WebSockets', 'microservices'] },
+  { label: 'Databases', items: ['PostgreSQL', 'Redis', 'MongoDB', 'DynamoDB', 'Neo4j'] },
+  { label: 'Systems', items: ['multithreading', 'concurrency', 'POSIX threads', 'Linux', 'IPC', 'CMake'] },
+  {
+    label: 'DevOps and testing',
+    items: ['Docker', 'Kubernetes', 'Git', 'GitHub Actions', 'Render', 'pytest', 'ctest', 'Prometheus', 'Grafana'],
+  },
+  { label: 'Frontend', items: ['React', 'Vite'] },
+  { label: 'ML and data', items: ['scikit-learn', 'PyTorch', 'TensorFlow', 'NLP', 'regex'] },
+  { label: 'Algorithms', items: ['data structures', 'graphs', 'dynamic programming', 'backtracking'] },
+  { label: 'Other', items: ['PyMuPDF', 'pdfplumber', 'tree-sitter'] },
+];
+---
+
+<section class="section" id="about">
+  <div class="container">
+    <SectionHeader
+      path="/about"
+      title="About."
+      lede="Backend-focused software engineer and student in Mumbai, looking for a backend internship or job."
+    />
+
+    <div class="about-grid">
+      <div class="about-main">
+        <p class="bio" data-reveal>
+          I&#39;m Nilesh Pradhan, a backend-focused software engineer and student in Mumbai. I build backend systems and
+          measure how they behave — from a C++ and Python architecture visualizer to a PDF redaction service and a
+          concurrent task scheduler in C++20.
+        </p>
+
+        <div class="block" data-reveal>
+          <h3 class="block-title mono">Experience</h3>
+          <div class="exp-head">
+            <div>
+              <h4>Backend Development Intern</h4>
+              <p class="org">Edu-Lab · Mumbai</p>
+            </div>
+            <span class="when mono">April – June 2025</span>
+          </div>
+          <ul class="bullets">
+            {experience.slice(1).map((line) => <li>{line}</li>)}
+          </ul>
+        </div>
+
+        <div class="block" data-reveal>
+          <h3 class="block-title mono">Education</h3>
+          <div class="exp-head">
+            <div>
+              <h4>B.Tech in Computer Engineering</h4>
+              <p class="org">Mumbai University · CGPA 8.5</p>
+            </div>
+            <span class="when mono">Expected 2027</span>
+          </div>
+        </div>
+
+        <div class="block" data-reveal>
+          <h3 class="block-title mono">Coding profiles</h3>
+          <ul class="profiles">
+            <li>
+              <a href={site.links.leetcode} target="_blank" rel="noopener noreferrer">LeetCode <span aria-hidden="true">↗</span></a>
+              <span>267 solved — 72 easy, 167 medium, 28 hard</span>
+            </li>
+            <li>
+              <span class="plain">Codeforces</span>
+              <span>3 contests</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="about-side" data-reveal>
+        <h3 class="block-title mono">Skills</h3>
+        <dl class="skills">
+          {
+            skills.map((group) => (
+              <div class="skill-group">
+                <dt class="mono">{group.label}</dt>
+                <dd>{group.items.join(', ')}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .bio {
+    max-width: 58ch;
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  .block {
+    margin-top: clamp(2rem, 3.5vw, 2.75rem);
+  }
+
+  .block-title {
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .exp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  h4 {
+    font-size: var(--text-xl);
+    font-weight: 620;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+
+  .org {
+    margin-top: 0.2rem;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  .when {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .bullets {
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 1.1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bullets li {
+    position: relative;
+    padding-left: 1.15rem;
+    font-size: var(--text-base);
+    color: var(--ink-2);
+  }
+
+  .bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.34rem;
+    height: 0.34rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .profiles {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .profiles li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+
+  .profiles li:last-child {
+    border-bottom: 0;
+  }
+
+  .profiles a,
+  .profiles .plain {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 32px;
+    font-weight: 550;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .profiles a:hover {
+    color: var(--accent);
+  }
+
+  .skills {
+    margin-top: 0.9rem;
+  }
+
+  .skill-group {
+    display: grid;
+    gap: 0.1rem;
+    padding-block: 0.62rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .skill-group:last-child {
+    border-bottom: 0;
+  }
+
+  .skill-group dt {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .skill-group dd {
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 900px) {
+    .about-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
